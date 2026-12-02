@@ -1,0 +1,83 @@
+{
+  "name": "@peasant-labs/fairtest",
+  "private": false,
+  "version": "0.0.0",
+  "description": "Shared UI contract, browser journey, capture, product producer, and evidence validation library for Peasant Labs.",
+  "type": "module",
+  "sideEffects": false,
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/peasant-labs/fairtest"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "packageManager": "pnpm@11.24.0",
+  "files": [
+    "src",
+    "LICENSE",
+    "README.md"
+  ],
+  "exports": {
+    ".": "./src/index.mjs",
+    "./core": "./src/core/index.mjs",
+    "./host-contract": "./src/host-contract/index.mjs",
+    "./evidence": "./src/evidence/index.mjs",
+    "./bridge": "./src/bridge/index.mjs",
+    "./bridge/local": "./src/bridge/local.mjs",
+    "./bridge/process": "./src/bridge/process.mjs",
+    "./capture": "./src/capture/index.mjs",
+    "./journey": "./src/journey/index.mjs",
+    "./journey/assertions": "./src/journey/assertions.mjs",
+    "./journey/determinism": "./src/journey/determinism.mjs",
+    "./journey/determinism-constants": "./src/journey/determinism-constants.mjs",
+    "./product": "./src/product/index.mjs",
+    "./product/view": "./src/product/view.mjs",
+    "./product/proof": "./src/product/proof.mjs",
+    "./product/accessibility": "./src/product/accessibility.mjs",
+    "./product/provenance": "./src/product/provenance.mjs",
+    "./product/producer": "./src/product/producer.mjs"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test:core": "node --test test/core.test.mjs test/isolation.test.mjs",
+    "test:adapter": "node --test test/host-contract.test.mjs",
+    "test:bridge-contract": "node --test test/bridge-contract.test.mjs",
+    "test:capture": "node --test test/capture-cases.test.mjs test/capture-rows.test.mjs test/capture-sheet.test.mjs test/capture-build.test.mjs",
+    "test:evidence": "node --test test/evidence.test.mjs",
+    "test:journey": "node --test test/journey-compat.test.mjs",
+    "test:product": "node --test test/product.test.mjs",
+    "test:release": "node --test test/release-guard.test.mjs",
+    "test:package-provenance": "node scripts/assert-package-provenance.mjs",
+    "pack:check": "node scripts/assert-pack-contents.mjs",
+    "smoke:tarball": "node scripts/smoke-tarball.mjs",
+    "prepack": "node scripts/assert-package-provenance.mjs && node scripts/assert-pack-contents.mjs",
+    "test": "pnpm run typecheck && pnpm run test:package-provenance && pnpm run test:core && pnpm run test:adapter && pnpm run test:bridge-contract && pnpm run test:capture && pnpm run test:evidence && pnpm run test:journey && pnpm run test:product && pnpm run test:release && pnpm run pack:check && pnpm run smoke:tarball"
+  },
+  "dependencies": {
+    "yaml": "2.9.0"
+  },
+  "peerDependencies": {
+    "@axe-core/playwright": ">=4.10.0 <5",
+    "@playwright/test": ">=1.50.0 <2"
+  },
+  "peerDependenciesMeta": {
+    "@axe-core/playwright": {
+      "optional": true
+    },
+    "@playwright/test": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.13.0",
+    "@playwright/test": "1.63.0",
+    "@types/node": "26.4.0",
+    "typescript": "6.0.3"
+  }
+}

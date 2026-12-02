@@ -1,0 +1,56 @@
+# Required-name inventory and executable mutations for product-producer.yaml.
+
+requiredViewCases:
+  - rendered-active-view-passes
+  - unrendered-display-none-refused
+  - unrendered-visibility-hidden-refused
+  - unrendered-opacity-zero-refused
+  - unrendered-zero-size-refused
+  - unrendered-clipped-refused
+  - below-floor-descendants-and-text-refused
+
+requiredProofCases:
+  - valid-product-proof-with-action-passes
+  - blanket-mounted-flag-fails
+  - unchanged-section-with-action-fails
+
+requiredObservationTimeCases:
+  - observation-times-monotonic-pass
+  - observation-times-synthetic-part-offset-fails
+  - observation-times-inverted-fails
+
+requiredWorktreeCases:
+  - git-dirty-worktree-reads-commit-and-dirty
+  - ci-github-sha-fallback-when-git-absent
+  - local-missing-git-refuses-to-guess
+  - ci-malformed-github-sha-refuses
+
+expectedMutationCount: 3
+requiredMutationNames:
+  - deleting display-none unrendered case breaks required inventory
+  - marking opacity-zero expectation accepted fails guard check
+  - deleting malformed github sha worktree case breaks required inventory
+
+mutations:
+  - name: deleting display-none unrendered case breaks required inventory
+    kind: delete-record
+    group: viewCases
+    requiredKey: requiredViewCases
+    target: unrendered-display-none-refused
+    expectedDiagnostic: unrendered-display-none-refused
+
+  - name: marking opacity-zero expectation accepted fails guard check
+    kind: bad-value
+    group: viewCases
+    requiredKey: requiredViewCases
+    target: unrendered-opacity-zero-refused
+    field: expectPass
+    value: true
+    expectedDiagnostic: opacity-zero
+
+  - name: deleting malformed github sha worktree case breaks required inventory
+    kind: delete-record
+    group: worktreeCases
+    requiredKey: requiredWorktreeCases
+    target: ci-malformed-github-sha-refuses
+    expectedDiagnostic: ci-malformed-github-sha-refuses

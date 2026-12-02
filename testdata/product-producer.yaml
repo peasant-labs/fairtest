@@ -1,0 +1,329 @@
+# Mounted product producer fixtures: rendered active-view geometry & floors,
+# proof assembly, observation clock ordering, scoped accessibility baseline-delta
+# gates, worktree commit resolution, and static driver provenance checks.
+
+viewCases:
+  - name: rendered-active-view-passes
+    why: >-
+      A rendered active root meeting descendant and text floors passes and
+      returns the frozen activeView triple, ignoring larger container totals.
+    expectPass: true
+    observation:
+      activeView:
+        roots: 1
+        rendered: 1
+        descendants: 25
+        textLength: 250
+        refusals: []
+      container:
+        descendants: 200
+        textLength: 900
+
+  - name: unrendered-display-none-refused
+    why: >-
+      An active root with display none fails closed naming display-none even
+      when the container holds hidden sibling content.
+    expectPass: false
+    expectedErrorContains: ['display-none', 'unrendered']
+    observation:
+      activeView:
+        roots: 1
+        rendered: 0
+        descendants: 0
+        textLength: 0
+        refusals:
+          - mode: display-none
+            display: none
+            visibility: visible
+            opacity: 1
+            width: 800
+            height: 600
+            intersectsStage: true
+      container:
+        descendants: 200
+        textLength: 900
+
+  - name: unrendered-visibility-hidden-refused
+    why: >-
+      An active root with visibility hidden or collapse fails closed naming
+      visibility-hidden.
+    expectPass: false
+    expectedErrorContains: ['visibility-hidden', 'unrendered']
+    observation:
+      activeView:
+        roots: 1
+        rendered: 0
+        descendants: 0
+        textLength: 0
+        refusals:
+          - mode: visibility-hidden
+            display: block
+            visibility: hidden
+            opacity: 1
+            width: 800
+            height: 600
+            intersectsStage: true
+      container:
+        descendants: 200
+        textLength: 900
+
+  - name: unrendered-opacity-zero-refused
+    why: >-
+      An active root hidden via ancestor or own opacity zero fails closed naming
+      opacity-zero.
+    expectPass: false
+    expectedErrorContains: ['opacity-zero', 'unrendered']
+    observation:
+      activeView:
+        roots: 1
+        rendered: 0
+        descendants: 0
+        textLength: 0
+        refusals:
+          - mode: opacity-zero
+            display: block
+            visibility: visible
+            opacity: 0
+            width: 800
+            height: 600
+            intersectsStage: true
+      container:
+        descendants: 200
+        textLength: 900
+
+  - name: unrendered-zero-size-refused
+    why: >-
+      A collapsed zero-width or zero-height active root fails closed naming
+      zero-size.
+    expectPass: false
+    expectedErrorContains: ['zero-size', 'unrendered']
+    observation:
+      activeView:
+        roots: 1
+        rendered: 0
+        descendants: 0
+        textLength: 0
+        refusals:
+          - mode: zero-size
+            display: block
+            visibility: visible
+            opacity: 1
+            width: 0
+            height: 0
+            intersectsStage: true
+      container:
+        descendants: 200
+        textLength: 900
+
+  - name: unrendered-clipped-refused
+    why: >-
+      An offscreen or ancestor-clipped active root fails closed naming clipped.
+    expectPass: false
+    expectedErrorContains: ['clipped', 'intersects the mounted stage false']
+    observation:
+      activeView:
+        roots: 1
+        rendered: 0
+        descendants: 0
+        textLength: 0
+        refusals:
+          - mode: clipped
+            display: block
+            visibility: visible
+            opacity: 1
+            width: 800
+            height: 600
+            intersectsStage: false
+      container:
+        descendants: 200
+        textLength: 900
+
+  - name: below-floor-descendants-and-text-refused
+    why: >-
+      A visible root with trivial content below the rendered descendant and text
+      floors fails closed.
+    expectPass: false
+    expectedErrorContains: ['floor is one rendering root', '5 rendered descendants', '40 rendered text characters']
+    observation:
+      activeView:
+        roots: 1
+        rendered: 1
+        descendants: 5
+        textLength: 40
+        refusals: []
+      container:
+        descendants: 200
+        textLength: 900
+
+proofCases:
+  - name: valid-product-proof-with-action-passes
+    why: >-
+      Separately observed chrome, body, route, activeSection, view, theme, and
+      completed transition produce a frozen ProductResolution record.
+    expectPass: true
+    input:
+      rowTheme: dark
+      identity:
+        kind: product
+        id: demo-app
+        createdAtMs: 1000
+      chrome:
+        observed: true
+        observedAtMs: 1010
+      body:
+        observed: true
+        observedAtMs: 1010
+      route:
+        observed: true
+        observedAtMs: 1010
+      activeSection:
+        observed: true
+        observedAtMs: 1050
+      view:
+        observed: true
+        observedAtMs: 1050
+      themeObservation:
+        expected: dark
+        observed: dark
+        source: test
+        observedAtMs: 1020
+      initialSection: home
+      activeSectionId: settings
+      action:
+        name: select-settings
+        completed: true
+        observedAtMs: 1050
+
+  - name: blanket-mounted-flag-fails
+    why: >-
+      A blanket mounted boolean instead of separately observed parts is refused.
+    expectPass: false
+    expectedErrorContains: ['blanket mounted flag', 'proof.mounted']
+    input:
+      mounted: true
+
+  - name: unchanged-section-with-action-fails
+    why: >-
+      Reporting an action completed without moving activeSectionId away from
+      initialSection fails closed.
+    expectPass: false
+    expectedErrorContains: ['left activeSectionId unchanged']
+    input:
+      rowTheme: light
+      identity:
+        kind: product
+        id: demo-app
+        createdAtMs: 1000
+      chrome:
+        observed: true
+        observedAtMs: 1010
+      body:
+        observed: true
+        observedAtMs: 1010
+      route:
+        observed: true
+        observedAtMs: 1010
+      activeSection:
+        observed: true
+        observedAtMs: 1050
+      view:
+        observed: true
+        observedAtMs: 1050
+      themeObservation:
+        expected: light
+        observed: light
+        source: test
+        observedAtMs: 1020
+      initialSection: home
+      activeSectionId: home
+      action:
+        name: select-settings
+        completed: true
+        observedAtMs: 1050
+
+observationTimeCases:
+  - name: observation-times-monotonic-pass
+    why: >-
+      Shared pre-action window after rowStartedAtMs followed by theme and action
+      timestamps passes.
+    expectPass: true
+    times:
+      rowStartedAtMs: 1000
+      chrome: 1010
+      body: 1010
+      route: 1010
+      theme: 1020
+      action: 1050
+
+  - name: observation-times-synthetic-part-offset-fails
+    why: >-
+      Distinct per-part offsets within the pre-action evaluate window fail.
+    expectPass: false
+    expectedErrorContains: ['distinct from shared window']
+    times:
+      rowStartedAtMs: 1000
+      chrome: 1010
+      body: 1011
+      route: 1010
+      theme: 1020
+      action: 1050
+
+  - name: observation-times-inverted-fails
+    why: >-
+      A theme reading timestamp earlier than the initial window fails closed.
+    expectPass: false
+    expectedErrorContains: ['precedes']
+    times:
+      rowStartedAtMs: 1000
+      chrome: 1010
+      body: 1010
+      route: 1010
+      theme: 1005
+      action: 1050
+
+worktreeCases:
+  - name: git-dirty-worktree-reads-commit-and-dirty
+    why: >-
+      Healthy git repo reports 40-char commit and dirty boolean from porcelain
+      output.
+    env: {}
+    revParse: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+    status: " M src/index.mjs\n"
+    expectPass: true
+    want:
+      commit: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      dirty: true
+      source: git
+
+  - name: ci-github-sha-fallback-when-git-absent
+    why: >-
+      GitHub Actions fallback uses 40-char GITHUB_SHA when .git metadata is
+      absent.
+    env:
+      GITHUB_ACTIONS: "true"
+      GITHUB_SHA: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+    failGit: "fatal: not a git repository"
+    expectPass: true
+    want:
+      commit: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+      dirty: false
+      source: github-sha
+
+  - name: local-missing-git-refuses-to-guess
+    why: >-
+      Outside GitHub Actions, missing git metadata refuses to fabricate a
+      commit identity.
+    env: {}
+    failGit: "fatal: not a git repository"
+    expectPass: false
+    expectedErrorContains: ['cannot read integration commit', 'inside a git worktree']
+
+  - name: ci-malformed-github-sha-refuses
+    why: >-
+      Short or malformed GITHUB_SHA under GITHUB_ACTIONS fails closed.
+    env:
+      GITHUB_ACTIONS: "true"
+      GITHUB_SHA: deadbeef
+    failGit: "fatal: not a git repository"
+    expectPass: false
+    expectedErrorContains: ['cannot read integration commit']

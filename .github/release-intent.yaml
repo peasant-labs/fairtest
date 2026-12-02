@@ -1,0 +1,18 @@
+# Release-intent config for @peasant-labs/fairtest.
+#
+# Titles carry intent only (`type(scope)[level]: subject`); this file is the
+# contract every check compares against. `release-intent check-config`
+# validates it. Only the standing bot release PR (head branch
+# `automation/release`) may change CHANGELOG.md as a whole file or `version` in
+# package.json.
+releases: true
+tag_prefix: v
+automation_author: app/peasant-labs-releaser
+changelog: CHANGELOG.md
+version_files:
+  - {path: package.json, field: version}
+protected_paths: []
+surfaces: {}
+bot_branches:
+  release: automation/release
+  cut-release: automation/cut-release

@@ -1,0 +1,168 @@
+name: npm-publish
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: verify the tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+    steps:
+      - name: Check out the repository (full history and tags)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Check out the release-intent tool
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: peasant-labs/infra
+          ref: 2a0da3a05659beae2a85ad42b30bd204d32feab5
+          path: infra-tool
+          sparse-checkout: |
+            tools/release
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: infra-tool/tools/release/go.mod
+          cache: false
+
+      - name: Build release-intent
+        env:
+          GOWORK: "off"
+        run: go build -C infra-tool/tools/release -o "${RUNNER_TEMP}/release-intent" ./cmd/release-intent
+
+      - name: Verify the tag is a release tag on the default branch
+        run: '"${RUNNER_TEMP}/release-intent" verify-tag --tag "${GITHUB_REF_NAME}" --branch "origin/${DEFAULT_BRANCH}"'
+
+  npm-publish:
+    needs: verify
+    # Skip initial v0.0.0 release-intent baseline tag.
+    if: github.ref_name != 'v0.0.0'
+    name: publish npm package
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: npm-publish
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Install (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Read the release config
+        id: config
+        run: |
+          set -euo pipefail
+          tag_prefix="$(yq -e '.tag_prefix' .github/release-intent.yaml)"
+          echo "tag_prefix=${tag_prefix}" >> "$GITHUB_OUTPUT"
+
+      - name: Guard canonical release tag grammar
+        id: tag
+        env:
+          TAG_PREFIX: ${{ steps.config.outputs.tag_prefix }}
+        run: node scripts/release-guard.mjs parse-tag "$TAG" "$TAG_PREFIX"
+
+      - name: Guard tag <-> package.json version consistency
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          set -euo pipefail
+          tag_version="${VERSION}"
+          pkg_version="$(node -p "require('./package.json').version")"
+          if [ "${tag_version}" != "${pkg_version}" ]; then
+            echo "::error::tag ${TAG} names version ${tag_version} but package.json is ${pkg_version}; tags are append-only, so do not move the tag: land a fix-forward change and let the release job tag the corrected commit"
+            exit 1
+          fi
+
+      - name: Determine the npm dist-tag from the version kind
+        id: disttag
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          set -euo pipefail
+          version="${VERSION}"
+          case "${version}" in
+            *-*) echo "tag=next"    >> "$GITHUB_OUTPUT" ;;
+            *)   echo "tag=latest"  >> "$GITHUB_OUTPUT" ;;
+          esac
+
+      - name: Publish @peasant-labs/fairtest to npm (OIDC trusted publishing)
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          set -euo pipefail
+          npm publish --access public --tag "${{ steps.disttag.outputs.tag }}"
+          echo "::notice::published @peasant-labs/fairtest@${VERSION} under dist-tag ${{ steps.disttag.outputs.tag }} via OIDC trusted publishing"
+
+      - name: Verify the published provenance result
+        env:
+          PROVENANCE_ERROR_FILE: ${{ runner.temp }}/fairtest-provenance-npm-view-error
+          REPOSITORY_VISIBILITY: ${{ github.repository_visibility }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          set -euo pipefail
+          package="@peasant-labs/fairtest@${VERSION}"
+          case "${REPOSITORY_VISIBILITY}" in
+            public) attempts=120 ;;
+            private|internal) attempts=1 ;;
+            *) echo "::error::cannot verify ${package} provenance because GitHub reported unknown repository visibility ${REPOSITORY_VISIBILITY}"; exit 1 ;;
+          esac
+
+          : > "${PROVENANCE_ERROR_FILE}"
+          npm_view_failed=0
+          for attempt in $(seq 1 "${attempts}"); do
+            if predicate="$(npm view "${package}" dist.attestations.provenance.predicateType --json 2>"${PROVENANCE_ERROR_FILE}")"; then
+              npm_view_failed=0
+            else
+              npm_view_failed=1
+              predicate=""
+            fi
+            if [ "${predicate}" = '"https://slsa.dev/provenance/v1"' ]; then
+              echo "::notice::verified SLSA provenance attestation for ${package}"
+              exit 0
+            fi
+            if [ "${attempt}" -lt "${attempts}" ]; then sleep 5; fi
+          done
+
+          if [ "${REPOSITORY_VISIBILITY}" = "public" ]; then
+            if [ "${npm_view_failed}" -eq 1 ]; then
+              npm_view_error="$(tr '\n' ' ' < "${PROVENANCE_ERROR_FILE}")"
+              echo "::error::${package} was published, but its SLSA provenance attestation could not be verified because npm view failed: ${npm_view_error}"
+            else
+              echo "::error::${package} published without the required SLSA provenance attestation; verify package.json repository metadata and the npm Trusted Publisher registration before cutting another version"
+            fi
+            exit 1
+          fi
+          if [ "${npm_view_failed}" -eq 1 ]; then
+            npm_view_error="$(tr '\n' ' ' < "${PROVENANCE_ERROR_FILE}")"
+            echo "::warning::${package} was published, but npm view could not check its provenance result: ${npm_view_error}"
+            exit 0
+          fi
+          echo "::warning::${package} published without an npm provenance attestation, as expected while the source repository is ${REPOSITORY_VISIBILITY}; make the audited source public before the first attested release"

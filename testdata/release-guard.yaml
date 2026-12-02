@@ -1,0 +1,70 @@
+# Release guard, release notes, and provenance test fixtures for peasant-labs/fairtest.
+tagCases:
+  - name: final-release-tag
+    why: Final vX.Y.Z release tag parses as final with exact bare version.
+    tag: v0.0.1
+    prefix: v
+    expectValid: true
+    wantVersion: "0.0.1"
+    wantKind: final
+  - name: rc-release-tag
+    why: Prerelease candidate tag parses as rc with exact candidate version.
+    tag: v0.1.0-rc1
+    prefix: v
+    expectValid: true
+    wantVersion: "0.1.0-rc1"
+    wantKind: rc
+  - name: leading-zero-tag-rejected
+    why: Semver segments cannot carry leading zeroes.
+    tag: v01.0.0
+    prefix: v
+    expectValid: false
+    expectedErrorContains: "expected exactly vX.Y.Z[-rcN]"
+  - name: wrong-prefix-tag-rejected
+    why: A tag missing the configured prefix must fail closed.
+    tag: fairtest-v0.0.1
+    prefix: v
+    expectValid: false
+    expectedErrorContains: "expected exactly vX.Y.Z[-rcN]"
+
+changelogCases:
+  - name: extract-matching-version-only
+    why: Must extract exact version body without prefix collision against 0.0.10.
+    changelog: |-
+      # Changelog
+
+      ## 0.0.10 - 2026-12-10
+      - Later release.
+
+      ## 0.0.1 - 2026-12-01
+      - Initial release.
+    version: "0.0.1"
+    expectValid: true
+    want: "- Initial release."
+  - name: missing-version-rejected
+    why: Missing changelog section must fail closed instead of publishing empty release notes.
+    changelog: |-
+      # Changelog
+
+      ## [Unreleased]
+    version: "0.0.1"
+    expectValid: false
+    expectedErrorContains: 'no "## 0.0.1" section found'
+
+provenanceCases:
+  - name: canonical-https-url-accepted
+    why: Canonical GitHub URL satisfies npm Trusted Publishing provenance check.
+    manifest:
+      repository: {type: git, url: https://github.com/peasant-labs/fairtest}
+    expectValid: true
+  - name: canonical-git-plus-url-accepted
+    why: Normalized git+...git URL also matches peasant-labs/fairtest.
+    manifest:
+      repository: {type: git, url: git+https://github.com/peasant-labs/fairtest.git}
+    expectValid: true
+  - name: wrong-repo-name-rejected
+    why: Mismatched repository URL must fail before pack or publish.
+    manifest:
+      repository: {type: git, url: https://github.com/peasant-labs/fairtrade-design-system}
+    expectValid: false
+    expectedErrorContains: "canonical peasant-labs/fairtest repository"

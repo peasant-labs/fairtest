@@ -1,0 +1,12 @@
+requiredTagCases:
+  - final-release-tag
+  - rc-release-tag
+  - leading-zero-tag-rejected
+  - wrong-prefix-tag-rejected
+requiredChangelogCases:
+  - extract-matching-version-only
+  - missing-version-rejected
+requiredProvenanceCases:
+  - canonical-https-url-accepted
+  - canonical-git-plus-url-accepted
+  - wrong-repo-name-rejected
