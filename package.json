@@ -1,7 +1,7 @@
 {
   "name": "@peasant-labs/fairtest",
   "private": false,
-  "version": "0.0.0",
+  "version": "0.0.1",
   "description": "Shared UI contract, browser journey, capture, product producer, and evidence validation library for Peasant Labs.",
   "type": "module",
   "sideEffects": false,
