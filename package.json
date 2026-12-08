@@ -60,7 +60,7 @@
     "pack:check": "node scripts/assert-pack-contents.mjs",
     "smoke:tarball": "node scripts/smoke-tarball.mjs",
     "prepack": "node scripts/assert-package-provenance.mjs && node scripts/assert-pack-contents.mjs",
-    "test": "pnpm run lint:eslint && pnpm run typecheck && pnpm run test:package-provenance && pnpm run test:core && pnpm run test:adapter && pnpm run test:bridge-contract && pnpm run test:capture && pnpm run test:evidence && pnpm run test:journey && pnpm run test:product && pnpm run test:release && pnpm run pack:check && pnpm run smoke:tarball"
+    "test": "node scripts/run-tests.mjs"
   },
   "dependencies": {
     "yaml": "2.9.0"
