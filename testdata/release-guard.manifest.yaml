@@ -5,6 +5,8 @@ requiredTagCases:
   - wrong-prefix-tag-rejected
 requiredChangelogCases:
   - extract-matching-version-only
+  - extract-bracketed-tagged-version
+  - extract-bare-tagged-version
   - missing-version-rejected
 requiredProvenanceCases:
   - canonical-https-url-accepted

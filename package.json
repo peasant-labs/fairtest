@@ -45,6 +45,9 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
+    "lint:eslint": "node --test test/unstring-eslint-guard.test.mjs && node scripts/assert-unstring-eslint-enabled.mjs && eslint 'src/**/*.mjs' 'scripts/**/*.mjs'",
+    "lint:unstring": "go run github.com/peasant-labs/infra/unstring/cmd/unstring@v0.4.0 check",
+    "lint:unstring:update": "go run github.com/peasant-labs/infra/unstring/cmd/unstring@v0.4.0 update",
     "test:core": "node --test test/core.test.mjs test/isolation.test.mjs",
     "test:adapter": "node --test test/host-contract.test.mjs",
     "test:bridge-contract": "node --test test/bridge-contract.test.mjs",
@@ -57,7 +60,7 @@
     "pack:check": "node scripts/assert-pack-contents.mjs",
     "smoke:tarball": "node scripts/smoke-tarball.mjs",
     "prepack": "node scripts/assert-package-provenance.mjs && node scripts/assert-pack-contents.mjs",
-    "test": "pnpm run typecheck && pnpm run test:package-provenance && pnpm run test:core && pnpm run test:adapter && pnpm run test:bridge-contract && pnpm run test:capture && pnpm run test:evidence && pnpm run test:journey && pnpm run test:product && pnpm run test:release && pnpm run pack:check && pnpm run smoke:tarball"
+    "test": "pnpm run lint:eslint && pnpm run typecheck && pnpm run test:package-provenance && pnpm run test:core && pnpm run test:adapter && pnpm run test:bridge-contract && pnpm run test:capture && pnpm run test:evidence && pnpm run test:journey && pnpm run test:product && pnpm run test:release && pnpm run pack:check && pnpm run smoke:tarball"
   },
   "dependencies": {
     "yaml": "2.9.0"
@@ -78,6 +81,9 @@
     "@axe-core/playwright": "4.13.0",
     "@playwright/test": "1.63.0",
     "@types/node": "26.4.0",
-    "typescript": "6.0.3"
+    "eslint": "^10.16.0",
+    "eslint-plugin-unstring": "0.4.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "^8.74.0"
   }
 }

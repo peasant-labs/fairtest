@@ -41,6 +41,30 @@ changelogCases:
     version: "0.0.1"
     expectValid: true
     want: "- Initial release."
+  - name: extract-bracketed-tagged-version
+    why: Must extract release-intent bracketed tag headings such as "## [v0.0.1] - 2026-12-07" without matching v0.0.10.
+    changelog: |-
+      # Changelog
+
+      ## [v0.0.10] - 2026-12-10
+      - Later release.
+
+      ## [v0.0.1] - 2026-12-07
+
+      - cut a release (#2)
+    version: "0.0.1"
+    expectValid: true
+    want: "- cut a release (#2)"
+  - name: extract-bare-tagged-version
+    why: Must extract bare tag-prefixed headings such as "## v0.0.1".
+    changelog: |-
+      # Changelog
+
+      ## v0.0.1
+      - Initial tagged release.
+    version: "0.0.1"
+    expectValid: true
+    want: "- Initial tagged release."
   - name: missing-version-rejected
     why: Missing changelog section must fail closed instead of publishing empty release notes.
     changelog: |-
