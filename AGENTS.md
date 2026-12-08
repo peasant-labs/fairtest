@@ -19,7 +19,9 @@ Guidance for contributors and agents working in `peasant-labs/fairtest`.
 
 ## Commands
 
-- `pnpm test` — runs typechecking (`tsc -p tsconfig.json`), provenance validation, all unit/contract/journey compatibility tests (`node --test`), tarball pack verification (`pack:check`), and isolated tarball import smoke tests (`smoke:tarball`).
+- `pnpm test` — runs the typed ESLint guard (`lint:eslint`), typechecking (`tsc -p tsconfig.json`), provenance validation, all unit/contract/journey compatibility tests (`node --test`), tarball pack verification (`pack:check`), and isolated tarball import smoke tests (`smoke:tarball`).
+- `pnpm run lint:unstring` — runs the structural `unstring` guard (`@ast-grep/cli@0.51.2`) configured in `.unstring.yaml`.
+- `pnpm run lint:eslint` — checks inline directive rules and runs `eslint-plugin-unstring` over `src/**/*.mjs` and `scripts/**/*.mjs`.
 - `pnpm typecheck` — runs `tsc -p tsconfig.json`.
 - `pnpm run test:package-provenance` / `pnpm run pack:check` / `pnpm run smoke:tarball` — validates `repository` URL, packed `exports` / `files`, and clean consumer installation of the `.tgz`.
 
